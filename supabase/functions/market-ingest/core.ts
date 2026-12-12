@@ -33,6 +33,7 @@ export type PoolRow = {
   liquidity_usd: number | null;
   volume_24h_usd: number | null;
   price_usd: number | null;
+  price_change_24h_pct: number | null;
   created_on_chain_at: string | null;
   source: "dexscreener";
 };
@@ -94,6 +95,7 @@ export function normalizePair(pair: DexPair): { assetRows: AssetRow[]; poolRow: 
       liquidity_usd: finiteNumber(pair.liquidity?.usd),
       volume_24h_usd: finiteNumber(pair.volume?.h24),
       price_usd: finiteNumber(pair.priceUsd),
+      price_change_24h_pct: finiteNumber(pair.priceChange?.h24),
       created_on_chain_at: createdAt,
       source: "dexscreener",
     },
