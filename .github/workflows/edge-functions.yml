@@ -32,6 +32,19 @@ jobs:
       - name: Unit tests
         run: deno test supabase/functions/tests/market-ingest-test.ts supabase/functions/tests/security-risk-test.ts
 
+
+  web-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install web dependencies
+        run: npm install
+      - name: Build dashboard
+        run: npm run build
+
   deploy-and-live-test:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: deno-tests
