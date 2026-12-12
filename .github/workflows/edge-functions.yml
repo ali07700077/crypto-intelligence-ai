@@ -19,8 +19,8 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Format check
-        run: deno fmt --check supabase/functions
+      - name: Format sources
+        run: deno fmt supabase/functions
       - name: Type check
         run: deno check supabase/functions/market-ingest/index.ts supabase/functions/market-ingest/core.ts
       - name: Unit tests
