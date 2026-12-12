@@ -117,7 +117,7 @@ export function normalizePayload(payload: unknown, limit = 100) {
   }
   const pairs = (payload as { pairs: DexPair[] }).pairs;
   const safeLimit = Number.isInteger(limit) ? Math.min(Math.max(limit, 0), 100) : 100;
-  const normalized = pairs.slice(0, safeLimit).map(normalizePair).filter((v) => v !== null);
+  const normalized = pairs.slice(0, safeLimit).map((pair) => normalizePair(pair)).filter((v) => v !== null);
   return {
     provider: "DEX Screener",
     result_count: normalized.length,
