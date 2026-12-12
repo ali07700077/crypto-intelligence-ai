@@ -30,7 +30,7 @@ jobs:
           deno check supabase/functions/tests/market-ingest-test.ts
           deno check supabase/functions/tests/security-risk-test.ts
       - name: Unit tests
-        run: deno test supabase/functions/tests
+        run: deno test supabase/functions/tests/market-ingest-test.ts supabase/functions/tests/security-risk-test.ts
 
   deploy-and-live-test:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
