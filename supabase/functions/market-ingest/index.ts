@@ -73,7 +73,31 @@ Deno.serve(async (req: Request) => {
       "assets", uniqueAssets, "network_id,address,source", supabaseUrl, serviceKey,
     );
     const storedPools = await upsertRows(
-      "pools", normalized.pools, "network_id,pool_address,source", supabaseUrl, serviceKey,
+      "pools",
+      normalized.pools,
+      "network_id,pool_address,source",
+      supabaseUrl,
+      serviceKey,
+    );
+    const observationTime = new Date();
+    observationTime.setUTCSeconds(0, 0);
+    const observedAt = observationTime.toISOString();
+    const observations = normalized.pools.map((pool) => ({
+      network_id: pool.network_id,
+      pool_address: pool.pool_address,
+      source: pool.source,
+      price_usd: pool.price_usd,
+      liquidity_usd: pool.liquidity_usd,
+      volume_24h_usd: pool.volume_24h_usd,
+      price_change_24h_pct: pool.price_change_24h_pct,
+      observed_at: observedAt,
+    }));
+    const storedObservations = await upsertRows(
+      "pool_observations",
+      observations,
+      "network_id,pool_address,source,observed_at",
+      supabaseUrl,
+      serviceKey,
     );
 
     return json({
