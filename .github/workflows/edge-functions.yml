@@ -1,4 +1,4 @@
-name: Edge Functions CI
+name: Edge Functions CI and Deploy
 
 on:
   push:
@@ -13,15 +13,54 @@ jobs:
   deno-tests:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.x
-      - name: Format sources
-        run: deno fmt supabase/functions
-      - name: Type check
-        run: deno check supabase/functions/market-ingest/index.ts supabase/functions/market-ingest/core.ts
+          deno-version: v2.1.4
+      - name: Format check
+        run: deno fmt --check supabase/functions
+      - name: Type check all Edge Function entrypoints and tests
+        run: |
+          deno check supabase/functions/market-ingest/index.ts
+          deno check supabase/functions/contract-security/index.ts
+          deno check supabase/functions/signal-engine/index.ts
+          deno check supabase/functions/tests/market-ingest-test.ts
+          deno check supabase/functions/tests/security-risk-test.ts
       - name: Unit tests
-        run: deno test supabase/functions/tests/market-ingest-test.ts
+        run: deno test --allow-none=false supabase/functions/tests
+
+  deploy-and-live-test:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: deno-tests
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.1.4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Validate deployment secrets
+        env:
+          ACCESS: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          URL: ${{ secrets.SUPABASE_URL }}
+          ANON: ${{ secrets.SUPABASE_ANON_KEY }}
+          SERVICE: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          test -n "$ACCESS" && test -n "$REF" && test -n "$URL" && test -n "$ANON" && test -n "$SERVICE"
+      - name: Deploy isolated Edge Functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase functions deploy market-ingest --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          supabase functions deploy contract-security --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          supabase functions deploy signal-engine --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+      - name: Live HTTP and persistence smoke test
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/live-market-smoke.mjs
