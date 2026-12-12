@@ -29,6 +29,8 @@ export type AssetRow = {
 export type PoolRow = {
   network_id: string;
   pool_address: string;
+  base_asset_address: string | null;
+  quote_asset_address: string | null;
   dex_id: string | null;
   liquidity_usd: number | null;
   volume_24h_usd: number | null;
@@ -95,6 +97,8 @@ export function normalizePair(
     poolRow: {
       network_id: network,
       pool_address: poolAddress,
+      base_asset_address: typeof pair.baseToken?.address === "string" ? canonicalAddress(network, pair.baseToken.address.trim()) : null,
+      quote_asset_address: typeof pair.quoteToken?.address === "string" ? canonicalAddress(network, pair.quoteToken.address.trim()) : null,
       dex_id: typeof pair.dexId === "string" ? pair.dexId.slice(0, 80) : null,
       liquidity_usd: finiteNumber(pair.liquidity?.usd),
       volume_24h_usd: finiteNumber(pair.volume?.h24),
