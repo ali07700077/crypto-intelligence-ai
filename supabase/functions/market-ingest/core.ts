@@ -50,14 +50,22 @@ export function finiteNumber(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+const EVM_CHAINS = new Set(["ethereum", "bsc", "base", "arbitrum", "optimism", "polygon", "avalanche"]);
+
+function canonicalAddress(network: string, address: string): string {
+  return EVM_CHAINS.has(network) ? address.toLowerCase() : address;
+}
+
 export function normalizePair(pair: DexPair): { assetRows: AssetRow[]; poolRow: PoolRow } | null {
   const network = String(pair.chainId ?? "").toLowerCase();
-  const poolAddress = typeof pair.pairAddress === "string" ? pair.pairAddress.trim() : "";
+  const rawPoolAddress = typeof pair.pairAddress === "string" ? pair.pairAddress.trim() : "";
+  const poolAddress = rawPoolAddress ? canonicalAddress(network, rawPoolAddress) : "";
   if (!ALLOWED_CHAINS.has(network) || !poolAddress) return null;
 
   const assetRows: AssetRow[] = [];
   for (const token of [pair.baseToken, pair.quoteToken]) {
-    const address = typeof token?.address === "string" ? token.address.trim() : "";
+    const rawAddress = typeof token?.address === "string" ? token.address.trim() : "";
+    const address = rawAddress ? canonicalAddress(network, rawAddress) : "";
     if (!address) continue;
     assetRows.push({
       network_id: network,
@@ -70,8 +78,11 @@ export function normalizePair(pair: DexPair): { assetRows: AssetRow[]; poolRow: 
   }
 
   const createdMs = finiteNumber(pair.pairCreatedAt);
-  const createdAt = createdMs !== null && createdMs > 0
-    ? new Date(createdMs).toISOString()
+  const createdDate = createdMs !== null && createdMs > 0 && createdMs <= 8.64e15
+    ? new Date(createdMs)
+    : null;
+  const createdAt = createdDate && Number.isFinite(createdDate.getTime())
+    ? createdDate.toISOString()
     : null;
 
   return {
@@ -94,7 +105,8 @@ export function normalizePayload(payload: unknown, limit = 100) {
     throw new Error("INVALID_PROVIDER_PAYLOAD");
   }
   const pairs = (payload as { pairs: DexPair[] }).pairs;
-  const normalized = pairs.map(normalizePair).filter((v): v is NonNullable<typeof v> => v !== null).slice(0, limit);
+  const safeLimit = Number.isInteger(limit) ? Math.min(Math.max(limit, 0), 100) : 100;
+  const normalized = pairs.slice(0, safeLimit).map(normalizePair).filter((v) => v !== null);
   return {
     provider: "DEX Screener",
     result_count: normalized.length,
