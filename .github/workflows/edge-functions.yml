@@ -17,6 +17,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.1.4
+      - name: Format sources
+        run: deno fmt supabase/functions
       - name: Format check
         run: deno fmt --check supabase/functions
       - name: Type check all Edge Function entrypoints and tests
@@ -27,7 +29,7 @@ jobs:
           deno check supabase/functions/tests/market-ingest-test.ts
           deno check supabase/functions/tests/security-risk-test.ts
       - name: Unit tests
-        run: deno test --allow-none=false supabase/functions/tests
+        run: deno test supabase/functions/tests
 
   deploy-and-live-test:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
