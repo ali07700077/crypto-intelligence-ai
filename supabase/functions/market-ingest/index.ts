@@ -65,7 +65,13 @@ Deno.serve(async (req: Request) => {
       return json({ error: "MARKET_PROVIDER_ERROR" }, 502, { "retry-after": "15" });
     }
 
+    const observationTime = new Date();
+    observationTime.setUTCSeconds(0, 0);
+    const observedAt = observationTime.toISOString();
     const normalized = normalizePayload(await upstream.json(), 100);
+    normalized.pools.forEach((pool) => {
+      pool.observed_at = observedAt;
+    });
     const uniqueAssets = Array.from(
       new Map(normalized.assets.map((a) => [`${a.network_id}:${a.address}:${a.source}`, a])).values(),
     );
@@ -79,9 +85,6 @@ Deno.serve(async (req: Request) => {
       supabaseUrl,
       serviceKey,
     );
-    const observationTime = new Date();
-    observationTime.setUTCSeconds(0, 0);
-    const observedAt = observationTime.toISOString();
     const observations = normalized.pools.map((pool) => ({
       network_id: pool.network_id,
       pool_address: pool.pool_address,
