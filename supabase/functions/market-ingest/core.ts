@@ -58,7 +58,10 @@ function canonicalAddress(network: string, address: string): string {
   return EVM_CHAINS.has(network) ? address.toLowerCase() : address;
 }
 
-export function normalizePair(pair: DexPair): { assetRows: AssetRow[]; poolRow: PoolRow } | null {
+export function normalizePair(
+  pair: DexPair,
+  observedAt = new Date().toISOString(),
+): { assetRows: AssetRow[]; poolRow: PoolRow } | null {
   const network = String(pair.chainId ?? "").toLowerCase();
   const rawPoolAddress = typeof pair.pairAddress === "string" ? pair.pairAddress.trim() : "";
   const poolAddress = rawPoolAddress ? canonicalAddress(network, rawPoolAddress) : "";
