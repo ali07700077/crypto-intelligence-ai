@@ -31,6 +31,8 @@ Deno.test("normalizePair maps valid pair and ignores unsupported chains", () => 
   });
   assertEquals(valid?.assetRows.length, 2);
   assertEquals(valid?.poolRow.network_id, "ethereum");
+  assertEquals(valid?.poolRow.pool_address, "0xpool");
+  assertEquals(valid?.assetRows[0].address, "0xbase");
   assertEquals(valid?.poolRow.price_usd, 1.25);
   assertEquals(valid?.poolRow.liquidity_usd, 12000);
   assertEquals(normalizePair({ chainId: "unknown", pairAddress: "pool" }), null);
