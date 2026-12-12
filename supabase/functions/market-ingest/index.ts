@@ -13,10 +13,10 @@ function json(body: unknown, status = 200, extra: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, ...extra } });
 }
 
-async function upsertRows(table: string, rows: unknown[], conflict: string, baseUrl: string, key: string) {
+async function upsertRows(table: string, rows: unknown[], conflict: string, baseUrl: string, key: string, select = "id") {
   if (!rows.length) return [];
   const response = await fetch(
-    `${baseUrl}/rest/v1/${table}?on_conflict=${encodeURIComponent(conflict)}&select=id`,
+    `${baseUrl}/rest/v1/${table}?on_conflict=${encodeURIComponent(conflict)}&select=${encodeURIComponent(select)}`,
     {
       method: "POST",
       headers: {
@@ -76,11 +76,26 @@ Deno.serve(async (req: Request) => {
       new Map(normalized.assets.map((a) => [`${a.network_id}:${a.address}:${a.source}`, a])).values(),
     );
     const storedAssets = await upsertRows(
-      "assets", uniqueAssets, "network_id,address,source", supabaseUrl, serviceKey,
+      "assets", uniqueAssets, "network_id,address,source", supabaseUrl, serviceKey, "id,network_id,address",
     );
+    const assetIds = new Map(
+      storedAssets.map((asset: { id: string; network_id: string; address: string }) => [
+        `${asset.network_id}:${asset.address}`,
+        asset.id,
+      ]),
+    );
+    const poolsWithAssetLinks = normalized.pools.map((pool) => ({
+      ...pool,
+      base_asset_id: pool.base_asset_address
+        ? assetIds.get(`${pool.network_id}:${pool.base_asset_address}`) ?? null
+        : null,
+      quote_asset_id: pool.quote_asset_address
+        ? assetIds.get(`${pool.network_id}:${pool.quote_asset_address}`) ?? null
+        : null,
+    }));
     const storedPools = await upsertRows(
       "pools",
-      normalized.pools,
+      poolsWithAssetLinks,
       "network_id,pool_address,source",
       supabaseUrl,
       serviceKey,
@@ -109,7 +124,8 @@ Deno.serve(async (req: Request) => {
       discovered_pairs: normalized.result_count,
       unique_assets_upserted: storedAssets.length,
       pools_upserted: storedPools.length,
-      observed_at: new Date().toISOString(),
+      observations_upserted: storedObservations.length,
+      observed_at: observedAt,
       persistence: "upserted",
     }, 200, { "cache-control": "no-store" });
   } catch (error) {
