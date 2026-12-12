@@ -84,15 +84,18 @@ Deno.serve(async (req: Request) => {
         asset.id,
       ]),
     );
-    const poolsWithAssetLinks = normalized.pools.map((pool) => ({
-      ...pool,
-      base_asset_id: pool.base_asset_address
-        ? assetIds.get(`${pool.network_id}:${pool.base_asset_address}`) ?? null
-        : null,
-      quote_asset_id: pool.quote_asset_address
-        ? assetIds.get(`${pool.network_id}:${pool.quote_asset_address}`) ?? null
-        : null,
-    }));
+    const poolsWithAssetLinks = normalized.pools.map((pool) => {
+      const { base_asset_address, quote_asset_address, ...poolFields } = pool;
+      return {
+        ...poolFields,
+        base_asset_id: base_asset_address
+          ? assetIds.get(`${pool.network_id}:${base_asset_address}`) ?? null
+          : null,
+        quote_asset_id: quote_asset_address
+          ? assetIds.get(`${pool.network_id}:${quote_asset_address}`) ?? null
+          : null,
+      };
+    });
     const storedPools = await upsertRows(
       "pools",
       poolsWithAssetLinks,
