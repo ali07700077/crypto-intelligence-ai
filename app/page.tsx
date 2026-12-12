@@ -121,11 +121,11 @@ export default function Dashboard() {
           <section className="panel agents-panel">
             <div className="panel-heading"><div><h3>وكلاء التحليل</h3><p>طبقات الذكاء الاصطناعي المخطط تفعيلها</p></div><span className="panel-icon"><Bot size={17}/></span></div>
             {[
-              ["استخبارات السوق","جمع وتحليل بيانات الأصول",Activity],
-              ["باحث المخاطر","مراجعة مؤشرات العقود والسيولة",ShieldCheck],
-              ["محلل السلسلة","قراءة نشاط الشبكات والمحافظ",Network],
-              ["كاتب التقارير","تلخيص النتائج مع مصادرها",FileText],
-            ].map(([name,desc,Icon]) => <div className="agent-row" key={name as string}><span className="agent-icon"><Cpu size={16}/></span><div><b>{name as string}</b><small>{desc as string}</small></div><span className="planned-tag">مخطط</span></div>)}
+              { name: "استخبارات السوق", desc: "جمع وتحليل بيانات الأصول" },
+              { name: "باحث المخاطر", desc: "مراجعة مؤشرات العقود والسيولة" },
+              { name: "محلل السلسلة", desc: "قراءة نشاط الشبكات والمحافظ" },
+              { name: "كاتب التقارير", desc: "تلخيص النتائج مع مصادرها" },
+            ].map((agent) => <div className="agent-row" key={agent.name}><span className="agent-icon"><Cpu size={16}/></span><div><b>{agent.name}</b><small>{agent.desc}</small></div><span className="planned-tag">مخطط</span></div>)}
           </section>
         </div>
         <footer className="footer"><span>CRYPTO INTELLIGENCE AI</span><span>منصة بحث وتحليل مدعومة بالأدلة · لا تنفذ تداولاً آلياً</span><span>v0.1.0 · Preview</span></footer>
