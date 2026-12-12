@@ -20,7 +20,7 @@ Deno.test("finiteNumber rejects NaN and infinities", () => {
 Deno.test("normalizePair maps valid pair and ignores unsupported chains", () => {
   const valid = normalizePair({
     chainId: "ethereum",
-    pairAddress: "0xpool",
+    pairAddress: "0xPoOl",
     dexId: "uniswap",
     baseToken: { address: "0xbase", symbol: "ABC", name: "Alpha" },
     quoteToken: { address: "0xquote", symbol: "USDC", name: "USD Coin" },
